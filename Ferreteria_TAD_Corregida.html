@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ferretería TAD</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0b3b75;--surface:#114f9a;--border:#1e3358;
+    --list-c:#22c55e;--stack-c:#facc15;--queue-c:#22c55e;
+    --text:#e2e8f0;--muted:#64748b;--danger:#f87171;
+    --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;
+  }
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;padding:2rem 1rem 4rem}
+
+  header{text-align:center;margin-bottom:2.5rem}
+  .logo{font-size:2.5rem;margin-bottom:.5rem}
+  header h1{font-size:clamp(1.6rem,4vw,2.6rem);font-weight:800;letter-spacing:-0.03em}
+  header h1 em{color:var(--list-c);font-style:normal}
+  header p{color:var(--muted);margin-top:.4rem;font-size:.9rem}
+
+  .tabs{display:flex;justify-content:center;gap:.5rem;margin-bottom:2rem;flex-wrap:wrap}
+  .tab-btn{padding:.5rem 1.3rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:var(--sans);font-size:.88rem;font-weight:600;cursor:pointer;transition:all .2s}
+  .tab-btn:hover{color:var(--text);border-color:var(--muted)}
+  .tab-btn.active[data-tab="lista"] {background:#022c22;color:var(--list-c);border-color:var(--list-c)}
+  .tab-btn.active[data-tab="pila"]  {background:#2d1f00;color:var(--stack-c);border-color:var(--stack-c)}
+  .tab-btn.active[data-tab="cola"]  {background:#1e1b4b;color:var(--queue-c);border-color:var(--queue-c)}
+
+  .panel{display:none;max-width:860px;margin:0 auto}
+  .panel.active{display:block}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem}
+  .card h2{font-size:.95rem;font-weight:700;margin-bottom:1rem;text-transform:uppercase;letter-spacing:.09em}
+  .lista-label{color:var(--list-c)}.pila-label{color:var(--stack-c)}.cola-label{color:var(--queue-c)}
+
+  .desc{font-size:.82rem;color:var(--muted);line-height:1.6;border-left:3px solid var(--border);padding-left:.75rem;margin-bottom:1rem}
+  h3{font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.07em}
+
+  /* Product picker */
+  .product-grid{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.75rem}
+  .prod-chip{padding:.3rem .75rem;border-radius:999px;border:1px solid var(--border);background:var(--bg);color:var(--muted);font-size:.78rem;cursor:pointer;transition:all .15s;white-space:nowrap}
+  .prod-chip:hover{color:var(--text);border-color:var(--muted)}
+  .prod-chip.sel-list {background:#022c22;color:var(--list-c);border-color:var(--list-c)}
+  .prod-chip.sel-stack{background:#2d1f00;color:var(--stack-c);border-color:var(--stack-c)}
+  .prod-chip.sel-queue{background:#1e1b4b;color:var(--queue-c);border-color:var(--queue-c)}
+
+  .controls{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem}
+  .controls input{flex:1;min-width:110px;padding:.48rem .85rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:.88rem;outline:none;transition:border-color .2s}
+  .controls input:focus{border-color:var(--muted)}
+  .controls input::placeholder{color:var(--muted)}
+
+  .btn{padding:.46rem .95rem;border-radius:8px;border:none;font-family:var(--sans);font-size:.83rem;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s;white-space:nowrap}
+  .btn:active{transform:scale(.97)}.btn:hover{opacity:.85}
+  .btn-list {background:var(--list-c);color:#022c22}
+  .btn-stack{background:var(--stack-c);color:#2d1f00}
+  .btn-queue{background:var(--queue-c);color:#1e1b4b}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+  .btn-ghost:hover{color:var(--text)}
+  .btn-danger{background:var(--danger);color:#fff}
+
+  .visual-box{min-height:78px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;font-family:var(--mono);font-size:.82rem}
+  .visual-box.empty::after{content:'(sin productos)';color:var(--muted);font-style:italic;font-size:.78rem}
+
+  .node{display:inline-flex;flex-direction:column;align-items:center;padding:.3rem .65rem;border-radius:8px;font-family:var(--mono);font-weight:700;font-size:.8rem;border:1px solid transparent;animation:pop .2s ease;text-align:center;line-height:1.3}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .node-list {background:#022c22;color:var(--list-c);border-color:var(--list-c)}
+  .node-stack{background:#2d1f00;color:var(--stack-c);border-color:var(--stack-c)}
+  .node-queue{background:#1e1b4b;color:var(--queue-c);border-color:var(--queue-c)}
+  .node .emoji{font-size:1.1rem;line-height:1}
+  .node .name{font-size:.65rem;font-weight:400;opacity:.85;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .idx-badge{font-size:.62rem;color:var(--muted);font-family:var(--mono);align-self:flex-end;margin-bottom:.1rem}
+  .arrow{color:var(--muted);font-size:.9rem}
+
+  .tag{display:inline-block;font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:.14rem .45rem;border-radius:999px;margin-top:.15rem}
+  .tag-top  {background:#2d1f00;color:var(--stack-c)}
+  .tag-front{background:#1e1b4b;color:var(--queue-c)}
+  .tag-back {background:#1e1b4b;color:#c4b5fd}
+
+  .log{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:.7rem 1rem;max-height:160px;overflow-y:auto;font-family:var(--mono);font-size:.78rem;line-height:1.75}
+  .log:empty::after{content:'Sin operaciones aún…';color:var(--muted);font-style:italic}
+  .log-ok{color:var(--list-c)}.log-warn{color:var(--stack-c)}.log-err{color:var(--danger)}.log-info{color:var(--queue-c)}
+
+  .info-row{display:flex;gap:1rem;flex-wrap:wrap;margin-top:.75rem;font-size:.8rem;color:var(--muted)}
+  .info-row strong{color:var(--text)}
+
+  .offset-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;font-size:.82rem;color:var(--muted)}
+  .offset-row input{width:80px;padding:.35rem .6rem;background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--mono);font-size:.85rem;outline:none}
+  .offset-row label{white-space:nowrap}
+
+  @media(max-width:520px){.btn{font-size:.78rem;padding:.4rem .75rem}.controls input{font-size:.82rem}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🛠️</div>
+  <h1>SuperMercado <em>TAD</em></h1>
+  <p>Gestión de artículos de ferretería · Herramientas · Iluminación · Materiales eléctricos</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="lista">📋 Lista de Productos</button>
+  <button class="tab-btn" data-tab="pila">📦 Pila de Stock</button>
+  <button class="tab-btn" data-tab="cola">🚶 Cola de Caja</button>
+</div>
+
+<!-- ========== LISTA ========== -->
+<div class="panel active" id="panel-lista">
+  <div class="card">
+    <h2 class="lista-label">📋 Lista de Productos del Catálogo</h2>
+    <p class="desc">Colección <strong>ordenada</strong> de productos. Puedes insertar en cualquier posición válida del rango actual. La posición inicial puede ser cualquier número.</p>
+
+    <h3>Índice de inicio (offset)</h3>
+    <div class="offset-row">
+      <label>Los índices comienzan en:</label>
+      <input id="l-offset" type="number" value="1" />
+      <span>(p. ej. 1 para base-1, 100 para empezar en 100)</span>
+    </div>
+
+    <h3>Selecciona un producto</h3>
+    <div class="product-grid" id="l-chips"></div>
+
+    <h3>O escribe uno personalizado</h3>
+    <div class="controls">
+      <input id="l-val" type="text" placeholder="Nombre del producto"/>
+      <input id="l-pos" type="number" placeholder="Posición"/>
+      <button class="btn btn-list" onclick="listaInsertar()">➕ Insertar</button>
+    </div>
+
+    <h3>Buscar / Eliminar</h3>
+    <div class="controls">
+      <input id="l-search" type="text" placeholder="Buscar producto…"/>
+      <button class="btn btn-list" onclick="listaBuscar()">🔍 Buscar</button>
+      <input id="l-del" type="number" placeholder="Posición a eliminar"/>
+      <button class="btn btn-danger" onclick="listaEliminar()">🗑 Eliminar</button>
+      <button class="btn btn-ghost" onclick="listaLimpiar()">Limpiar</button>
+    </div>
+
+    <h3>Catálogo actual</h3>
+    <div class="visual-box" id="l-visual"></div>
+    <div class="info-row">
+      <span>Total productos: <strong id="l-len">0</strong></span>
+      <span id="l-range-info"></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="lista-label">Registro de operaciones</h2>
+    <div class="log" id="l-log"></div>
+  </div>
+</div>
+
+<!-- ========== PILA ========== -->
+<div class="panel" id="panel-pila">
+  <div class="card">
+    <h2 class="pila-label">📦 Pila de Stock (Almacén)</h2>
+    <p class="desc">Principio <strong>LIFO</strong> — el último producto en llegar al almacén es el primero en salir (útil para gestionar cajas apiladas). No se puede desapilar si está vacía.</p>
+
+    <h3>Selecciona un producto</h3>
+    <div class="product-grid" id="p-chips"></div>
+
+    <div class="controls">
+      <input id="p-val" type="text" placeholder="Producto personalizado"/>
+      <button class="btn btn-stack" onclick="pilaApilar()">📥 Apilar</button>
+      <button class="btn btn-danger" onclick="pilaDesapilar()">📤 Desapilar</button>
+      <button class="btn btn-ghost" onclick="pilaCima()">👁 Ver cima</button>
+      <button class="btn btn-ghost" onclick="pilaLimpiar()">Limpiar</button>
+    </div>
+
+    <h3>Estado del almacén <span style="font-size:.72rem;color:var(--muted);font-weight:400">(izq=base → der=cima)</span></h3>
+    <div class="visual-box" id="p-visual"></div>
+    <div class="info-row">
+      <span>Cajas apiladas: <strong id="p-len">0</strong></span>
+      <span>Vacío: <strong id="p-empty">Sí</strong></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="pila-label">Registro de operaciones</h2>
+    <div class="log" id="p-log"></div>
+  </div>
+</div>
+
+<!-- ========== COLA ========== -->
+<div class="panel" id="panel-cola">
+  <div class="card">
+    <h2 class="cola-label">🚶 Cola de Caja (Clientes)</h2>
+    <p class="desc">Principio <strong>FIFO</strong> — el primer cliente en llegar es el primero en ser atendido. No se puede desencolar si está vacía.</p>
+
+    <h3>Agregar cliente con producto</h3>
+    <div class="product-grid" id="q-chips"></div>
+
+    <div class="controls">
+      <input id="q-val" type="text" placeholder="Cliente / producto personalizado"/>
+      <button class="btn btn-queue" onclick="colaEncolar()">🧾 Encolar</button>
+      <button class="btn btn-danger" onclick="colaDesencolar()">✅ Atender (desencolar)</button>
+      <button class="btn btn-ghost" onclick="colaFrente()">👁 Ver frente</button>
+      <button class="btn btn-ghost" onclick="colaLimpiar()">Limpiar</button>
+    </div>
+
+    <h3>Cola de espera <span style="font-size:.72rem;color:var(--muted);font-weight:400">(frente→atrás)</span></h3>
+    <div class="visual-box" id="q-visual"></div>
+    <div class="info-row">
+      <span>Clientes en espera: <strong id="q-len">0</strong></span>
+      <span>Vacía: <strong id="q-empty">Sí</strong></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="cola-label">Registro de operaciones</h2>
+    <div class="log" id="q-log"></div>
+  </div>
+</div>
+
+<script>
+// ── Catálogo de productos ────────────────────────────
+const PRODUCTOS = [
+  {emoji:'🔨',name:'Martillo'},
+  {emoji:'🪛',name:'Destornillador'},
+  {emoji:'🔧',name:'Llave inglesa'},
+  {emoji:'🪚',name:'Serrucho'},
+  {emoji:'💡',name:'Panel LED'},
+  {emoji:'💡',name:'Foco LED'},
+  {emoji:'⚡',name:'Cable eléctrico'},
+  {emoji:'🔌',name:'Tomacorriente'},
+  {emoji:'🎛️',name:'Interruptor'},
+  {emoji:'🔩',name:'Tornillos'},
+  {emoji:'🧰',name:'Caja de herramientas'},
+  {emoji:'📏',name:'Cinta métrica'},
+];
+
+
+// ── Build chips ──────────────────────────────────────
+function buildChips(containerId, selClass, onSelect) {
+  const c = document.getElementById(containerId);
+  PRODUCTOS.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'prod-chip';
+    btn.textContent = p.emoji + ' ' + p.name;
+    btn.dataset.val = p.emoji + ' ' + p.name;
+    btn.addEventListener('click', () => {
+      c.querySelectorAll('.prod-chip').forEach(b => b.classList.remove(selClass));
+      btn.classList.add(selClass);
+      onSelect(btn.dataset.val);
+    });
+    c.appendChild(btn);
+  });
+}
+buildChips('l-chips','sel-list', v => { document.getElementById('l-val').value = v; });
+buildChips('p-chips','sel-stack',v => { document.getElementById('p-val').value = v; });
+buildChips('q-chips','sel-queue',v => { document.getElementById('q-val').value = v; });
+
+// ── TABS ────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Log helper ──────────────────────────────────────
+function logMsg(id, msg, cls='log-ok') {
+  const el = document.getElementById(id);
+  const d = document.createElement('div');
+  d.className = cls;
+  const ts = new Date().toLocaleTimeString('es',{hour12:false});
+  d.textContent = `[${ts}] ${msg}`;
+  el.prepend(d);
+}
+
+// ── LISTA ───────────────────────────────────────────
+let lista = [];
+
+function getOffset() {
+  return parseInt(document.getElementById('l-offset').value) || 0;
+}
+
+function listaRender() {
+  const off = getOffset();
+  const box = document.getElementById('l-visual');
+  document.getElementById('l-len').textContent = lista.length;
+  if (lista.length) {
+    document.getElementById('l-range-info').innerHTML =
+      `Rango de posiciones: <strong>${off}–${off + lista.length - 1}</strong>`;
+  } else {
+    document.getElementById('l-range-info').textContent = '';
+  }
+  if (!lista.length) { box.innerHTML=''; box.classList.add('empty'); return; }
+  box.classList.remove('empty');
+  box.innerHTML = lista.map((v,i) => {
+    const parts = v.split(' ');
+    const emoji = parts[0];
+    const name  = parts.slice(1).join(' ') || v;
+    return `<span class="idx-badge">[${off+i}]</span>`
+      + `<span class="node node-list"><span class="emoji">${emoji}</span><span class="name">${name}</span></span>`
+      + (i < lista.length-1 ? '<span class="arrow">→</span>' : '');
+  }).join('');
+}
+
+function listaInsertar() {
+  const off = getOffset();
+  const val = document.getElementById('l-val').value.trim();
+  const posRaw = document.getElementById('l-pos').value;
+  if (!val) { logMsg('l-log','⚠ Selecciona o escribe un producto.','log-err'); return; }
+  if (posRaw === '') { logMsg('l-log','⚠ Ingresa una posición.','log-err'); return; }
+  const pos = parseInt(posRaw);
+  const minP = off, maxP = off + lista.length;
+  if (isNaN(pos) || pos < minP || pos > maxP) {
+    logMsg('l-log',`✗ Posición inválida: ${pos}. Rango permitido: ${minP}–${maxP}`,'log-err'); return;
+  }
+  const idx = pos - off;
+  lista.splice(idx, 0, val);
+  listaRender();
+  logMsg('l-log',`✔ Insertado "${val}" en posición ${pos}.`);
+  document.getElementById('l-val').value='';
+  document.getElementById('l-pos').value='';
+  document.querySelectorAll('#l-chips .prod-chip').forEach(b=>b.classList.remove('sel-list'));
+}
+
+function listaEliminar() {
+  const off = getOffset();
+  const posRaw = document.getElementById('l-del').value;
+  if (posRaw === '') { logMsg('l-log','⚠ Ingresa la posición a eliminar.','log-err'); return; }
+  const pos = parseInt(posRaw);
+  const minP = off, maxP = off + lista.length - 1;
+  if (isNaN(pos) || pos < minP || pos > maxP) {
+    logMsg('l-log',`✗ Posición inválida: ${pos}. Rango: ${minP}–${maxP}`,'log-err'); return;
+  }
+  const idx = pos - off;
+  const removed = lista.splice(idx,1)[0];
+  listaRender();
+  logMsg('l-log',`🗑 Eliminado "${removed}" de posición ${pos}.`,'log-warn');
+  document.getElementById('l-del').value='';
+}
+
+function listaBuscar() {
+  const val = document.getElementById('l-search').value.trim();
+  if (!val) { logMsg('l-log','⚠ Escribe un producto para buscar.','log-err'); return; }
+  const off = getOffset();
+  const idx = lista.findIndex(p => p.toLowerCase().includes(val.toLowerCase()));
+  if (idx===-1) logMsg('l-log',`✗ "${val}" no encontrado en el catálogo.`,'log-err');
+  else logMsg('l-log',`🔍 "${lista[idx]}" encontrado en posición ${off+idx}.`,'log-info');
+}
+
+function listaLimpiar() { lista=[]; listaRender(); logMsg('l-log','🧹 Catálogo limpiado.','log-warn'); }
+
+document.getElementById('l-offset').addEventListener('input', listaRender);
+
+// ── PILA ────────────────────────────────────────────
+let pila = [];
+
+function nodeHTML(v, cls) {
+  const parts = v.split(' ');
+  const emoji = parts[0]; const name = parts.slice(1).join(' ') || v;
+  return `<span class="emoji">${emoji}</span><span class="name">${name}</span>`;
+}
+
+function pilaRender() {
+  const box = document.getElementById('p-visual');
+  document.getElementById('p-len').textContent = pila.length;
+  document.getElementById('p-empty').textContent = pila.length===0?'Sí':'No';
+  if (!pila.length) { box.innerHTML=''; box.classList.add('empty'); return; }
+  box.classList.remove('empty');
+  box.innerHTML = pila.map((v,i) => {
+    const isTop = i===pila.length-1;
+    return `<span class="node node-stack">${nodeHTML(v)}${isTop?'<span class="tag tag-top">CIMA</span>':''}</span>`
+      + (i<pila.length-1?'<span class="arrow">→</span>':'');
+  }).join('');
+}
+
+function pilaApilar() {
+  const val = document.getElementById('p-val').value.trim();
+  if (!val) { logMsg('p-log','⚠ Selecciona o escribe un producto.','log-err'); return; }
+  pila.push(val);
+  pilaRender();
+  logMsg('p-log',`📥 Apilado "${val}". Cima: "${val}".`);
+  document.getElementById('p-val').value='';
+  document.querySelectorAll('#p-chips .prod-chip').forEach(b=>b.classList.remove('sel-stack'));
+}
+
+function pilaDesapilar() {
+  if (!pila.length) { logMsg('p-log','✗ No se puede desapilar: almacén vacío.','log-err'); return; }
+  const val = pila.pop();
+  pilaRender();
+  logMsg('p-log',`📤 Desapilado "${val}".`,'log-warn');
+}
+
+function pilaCima() {
+  if (!pila.length) { logMsg('p-log','✗ El almacén está vacío.','log-err'); return; }
+  logMsg('p-log',`👁 Cima del almacén: "${pila[pila.length-1]}".`,'log-info');
+}
+
+function pilaLimpiar() { pila=[]; pilaRender(); logMsg('p-log','🧹 Almacén limpiado.','log-warn'); }
+
+// ── COLA ────────────────────────────────────────────
+let cola = [];
+
+function colaRender() {
+  const box = document.getElementById('q-visual');
+  document.getElementById('q-len').textContent = cola.length;
+  document.getElementById('q-empty').textContent = cola.length===0?'Sí':'No';
+  if (!cola.length) { box.innerHTML=''; box.classList.add('empty'); return; }
+  box.classList.remove('empty');
+  box.innerHTML = cola.map((v,i) => {
+    const isF=i===0, isB=i===cola.length-1;
+    const tags = (isF?'<span class="tag tag-front">FRENTE</span>':'')
+               + (isB&&cola.length>1?'<span class="tag tag-back">ATRÁS</span>':'');
+    return `<span class="node node-queue">${nodeHTML(v)}${tags}</span>`
+      + (i<cola.length-1?'<span class="arrow">→</span>':'');
+  }).join('');
+}
+
+function colaEncolar() {
+  const val = document.getElementById('q-val').value.trim();
+  if (!val) { logMsg('q-log','⚠ Selecciona o escribe un producto/cliente.','log-err'); return; }
+  cola.push(val);
+  colaRender();
+  logMsg('q-log',`🧾 Encolado "${val}".`);
+  document.getElementById('q-val').value='';
+  document.querySelectorAll('#q-chips .prod-chip').forEach(b=>b.classList.remove('sel-queue'));
+}
+
+function colaDesencolar() {
+  if (!cola.length) { logMsg('q-log','✗ No se puede desencolar: cola vacía.','log-err'); return; }
+  const val = cola.shift();
+  colaRender();
+  logMsg('q-log',`✅ Atendido y retirado: "${val}".`,'log-warn');
+}
+
+function colaFrente() {
+  if (!cola.length) { logMsg('q-log','✗ La cola está vacía.','log-err'); return; }
+  logMsg('q-log',`👁 Frente de la cola: "${cola[0]}".`,'log-info');
+}
+
+function colaLimpiar() { cola=[]; colaRender(); logMsg('q-log','🧹 Cola limpiada.','log-warn'); }
+
+// Enter key
+document.querySelectorAll('input').forEach(inp => {
+  inp.addEventListener('keydown', e => {
+    if (e.key!=='Enter') return;
+    const id = inp.id;
+    if (id==='l-val'||id==='l-pos') listaInsertar();
+    else if (id==='l-search') listaBuscar();
+    else if (id==='l-del') listaEliminar();
+    else if (id==='p-val') pilaApilar();
+    else if (id==='q-val') colaEncolar();
+  });
+});
+</script>
+</body>
+</html>
